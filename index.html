@@ -190,7 +190,6 @@
             <label class="block text-sm font-medium text-gray-700 mb-2" for="delegasi">Delegasi Tugas (Karyawan Pengganti)</label>
             <select class="block w-full rounded-xl border-gray-300 bg-gray-50 p-3 focus:ring-[#34A853] focus:border-[#34A853]" id="delegasi" name="delegasi" required>
               <option value="">Pilih Karyawan Pengganti...</option>
-              <!-- Populated dynamically via JS -->
             </select>
           </div>
           
@@ -219,7 +218,6 @@
     <main class="p-4 flex-grow space-y-4">
       <p class="text-sm text-gray-600 mb-2 font-medium">Daftar Menunggu Persetujuan</p>
       <div id="container-approval-list" class="space-y-4">
-        <!-- Approval cards go here -->
         <p class="text-sm text-gray-500 bg-white p-4 rounded-xl text-center shadow-sm">Memuat data persetujuan...</p>
       </div>
     </main>
@@ -258,11 +256,8 @@
   <div id="view-profile" class="hidden flex-col min-h-screen w-full pb-24 bg-[#F8F9FA] items-center pt-8 px-4">
     
     <div class="relative w-full max-w-sm rounded-[2rem] shadow-xl overflow-hidden flex flex-col items-center pt-10 pb-8 bg-white border border-gray-100" style="background-image: url('https://i.ibb.co.com/1JMMrJs0/Gemini-Generated-Image-h21xo5h21xo5h21x.png'); background-size: cover; background-position: center; min-height: 550px;">
-      
       <div class="absolute inset-0 bg-white/10"></div>
-
       <div class="relative z-10 flex flex-col items-center w-full px-6 pt-24">
-
         <h2 class="text-2xl font-extrabold text-gray-900 text-center mt-[220px]" id="profile-name">Nama Pengelola</h2>
         <p class="text-sm font-bold text-[#2e7d32] mt-1 tracking-wide uppercase" id="profile-role">Jabatan</p>
         <div class="mt-3 bg-white/90 px-5 py-1.5 rounded-full border border-gray-200 shadow-sm">
@@ -304,7 +299,7 @@
       </ul>
     </div>
 
-    <button onclick="switchView('view-login')" class="w-full max-w-sm mt-6 mb-8 bg-red-50 text-red-600 border border-red-200 py-3 px-8 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-red-100 transition">
+    <button onclick="logout()" class="w-full max-w-sm mt-6 mb-8 bg-red-50 text-red-600 border border-red-200 py-3 px-8 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-red-100 transition">
       <span class="material-symbols-outlined">logout</span> Keluar Sistem
     </button>
   </div>
@@ -316,13 +311,11 @@
       <span class="text-[11px] font-medium text-gray-400" id="nav-text-dashboard">Dashboard</span>
     </a>
     
-    <!-- Item untuk Staf (Formulir) -->
     <a id="nav-item-form" class="flex flex-col items-center gap-1 cursor-pointer w-16" onclick="switchView('view-form')">
       <div class="p-1"><span class="material-symbols-outlined text-gray-400" id="nav-icon-form">edit_document</span></div>
       <span class="text-[11px] font-medium text-gray-400" id="nav-text-form">Pengajuan</span>
     </a>
 
-    <!-- Item Khusus Manajer (Approval) -->
     <a id="nav-item-approval" class="hidden flex-col items-center gap-1 cursor-pointer w-16" onclick="switchView('view-approval')">
       <div class="p-1"><span class="material-symbols-outlined text-gray-400" id="nav-icon-approval">fact_check</span></div>
       <span class="text-[11px] font-medium text-gray-400" id="nav-text-approval">Approval</span>
@@ -402,8 +395,14 @@
   let referensiCuti = [];
   let currentPrintData = {}; 
   
-  // URL BARU YANG DIUPDATE
+  // URL BACKEND GOOGLE APPS SCRIPT
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzDZQPf1U3Nfdccrc2ckxIrKe3A0NXQ9Xkxj0lFBYcDvf7Npy-8qfJkXHY9VFvoNjUj/exec';
+
+  // =========================================================================
+  // PIN OTORISASI INTERNAL (Sesuai kesepakatan)
+  // =========================================================================
+  const PIN_KEPALA_UNIT = '4155';
+  const PIN_PENGURUS    = '9876';
 
   const liburNasional = [
     "2026-01-01", "2026-02-17", "2026-03-03", "2026-03-20", "2026-03-21", "2026-04-03", "2026-05-01", "2026-05-14", "2026-06-01", "2026-07-19", "2026-08-17", "2026-09-16", "2026-12-25"
@@ -516,7 +515,7 @@
         if(isManager) {
           fetchPendingApprovals();
         } else {
-          fetchKaryawanList(); // Ambil list karyawan untuk menu delegasi form
+          fetchKaryawanList();
         }
       } else {
         showAlert("Login Gagal", result.message);
@@ -527,6 +526,13 @@
       btn.innerText = "Masuk";
       btn.disabled = false;
     }
+  }
+
+  function logout() {
+    loggedInUser = "";
+    loggedInJabatan = "";
+    isManager = false;
+    switchView('view-login');
   }
 
   function updateNavState(activeView) {
@@ -573,7 +579,6 @@
     }
     window.scrollTo(0, 0);
 
-    // Refresh approval if manager opens the tab
     if(viewId === 'view-approval' && isManager) fetchPendingApprovals();
   }
 
@@ -614,7 +619,6 @@
     window.print();
   }
 
-  // AMBIL LIST KARYAWAN UNTUK DELEGASI
   async function fetchKaryawanList() {
     const formData = new FormData();
     formData.append('action', 'get_karyawan');
@@ -627,7 +631,7 @@
       if (result.result === 'success' && result.data) {
         selectDelegasi.innerHTML = '<option value="">Pilih Karyawan Pengganti...</option>';
         result.data.forEach(nama => {
-          if (nama !== loggedInUser) { // Jangan tampilkan nama sendiri
+          if (nama !== loggedInUser) {
             selectDelegasi.innerHTML += `<option value="${nama}">${nama}</option>`;
           }
         });
@@ -666,7 +670,7 @@
       const formData = new FormData(form);
       formData.append('action', 'ajukan_cuti');
       formData.append('nama_pengelola', loggedInUser);
-      formData.append('status', 'Menunggu Persetujuan'); // Status default
+      formData.append('status', 'Menunggu Persetujuan');
       formData.append('tanggal_pengajuan', new Date().toLocaleDateString('id-ID'));
 
       await fetch(SCRIPT_URL, { method: 'POST', body: formData });
@@ -679,7 +683,6 @@
     }
   }
 
-  // FUNGSI UNTUK MANAJER: AMBIL DAFTAR MENUNGGU PERSETUJUAN
   async function fetchPendingApprovals() {
     const container = document.getElementById('container-approval-list');
     container.innerHTML = '<p class="text-sm text-gray-500 bg-white p-4 rounded-xl text-center shadow-sm">Memuat pengajuan...</p>';
@@ -728,19 +731,29 @@
     }
   }
 
-  // FUNGSI UNTUK MANAJER: SETUJUI ATAU TOLAK
+  // FUNGSI UNTUK MANAJER / PENGURUS: DILENGKAPI DENGAN VALIDASI PIN OTORISASI
   async function prosesPersetujuan(idCuti, status) {
-    if(!confirm(`Anda yakin ingin memberikan status "${status}" pada pengajuan ini?`)) return;
+    // Meminta PIN Otorisasi sebelum memproses
+    const pinInput = prompt(`Konfirmasi ${status} Cuti:\nMasukkan PIN Otorisasi Pengurus / Manajer:`);
+    if (pinInput === null) return; // Dibatalkan oleh pengguna
+
+    // Validasi PIN di sisi klien
+    if (pinInput !== PIN_PENGURUS && pinInput !== PIN_KEPALA_UNIT) {
+      showAlert("Otorisasi Ditolak", "PIN yang Anda masukkan salah. Keputusan dibatalkan.");
+      return;
+    }
 
     const formData = new FormData();
     formData.append('action', 'update_status_cuti');
     formData.append('id_cuti', idCuti);
     formData.append('status', status);
+    formData.append('pin_otorisasi', pinInput);
+    formData.append('verifikator', loggedInUser);
 
     try {
       await fetch(SCRIPT_URL, { method: 'POST', body: formData });
-      showAlert("Berhasil", `Pengajuan berhasil ${status.toLowerCase()}.`);
-      fetchPendingApprovals(); // Refresh list
+      showAlert("Berhasil", `Pengajuan berhasil ${status.toLowerCase()} dan diverifikasi.`);
+      fetchPendingApprovals();
     } catch (error) {
       showAlert("Gagal", "Terjadi kesalahan saat memproses data.");
     }
@@ -867,20 +880,19 @@
 
       let dotsHTML = '';
       let leavesToday = (calendarLeaves || []).filter(leave => {
-         // Hanya tampilkan jika statusnya Disetujui
-         if(leave.status && leave.status !== 'Disetujui') return false; 
-         const start = new Date(leave.tglMulai);
-         const end = new Date(leave.tglSelesai);
-         start.setHours(0,0,0,0);
-         end.setHours(0,0,0,0);
-         return cellDate >= start && cellDate <= end;
+          if(leave.status && leave.status !== 'Disetujui') return false; 
+          const start = new Date(leave.tglMulai);
+          const end = new Date(leave.tglSelesai);
+          start.setHours(0,0,0,0);
+          end.setHours(0,0,0,0);
+          return cellDate >= start && cellDate <= end;
       });
 
       leavesToday.slice(0, 3).forEach(leave => {
-         let color = 'bg-status-green';
-         if(leave.jenis.toLowerCase().includes('sakit')) color = 'bg-status-red';
-         else if(leave.jenis !== 'Cuti Tahunan' && leave.jenis !== 'Tahunan') color = 'bg-status-orange';
-         dotsHTML += `<div class="w-full max-w-[24px] h-1.5 ${color} rounded-full mt-1"></div>`;
+          let color = 'bg-status-green';
+          if(leave.jenis.toLowerCase().includes('sakit')) color = 'bg-status-red';
+          else if(leave.jenis !== 'Cuti Tahunan' && leave.jenis !== 'Tahunan') color = 'bg-status-orange';
+          dotsHTML += `<div class="w-full max-w-[24px] h-1.5 ${color} rounded-full mt-1"></div>`;
       });
 
       let isTodayClass = (cellDate.getTime() === today.getTime()) ? 'bg-green-50 rounded-lg ring-1 ring-green-200' : '';
